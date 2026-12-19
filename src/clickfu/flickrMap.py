@@ -1,10 +1,7 @@
-from .clickFuUtils import cfAction
+from clickfu.clickFuUtils import cfAction
 
 
 class flickrPics(cfAction):
-    def __init__(self, iface):
-        super().__init__(self.name(), iface)
-
     def name(self):
         return "Flickr Maps"
 

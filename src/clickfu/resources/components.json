@@ -1,0 +1,20 @@
+[
+  {
+    "title": "OpenStreetMap logo",
+    "description": {
+      "en": "Logo by Ken Vermette, reused from NextGIS OSMInfo for the OpenStreetMap action.",
+      "ru": "Логотип Кена Верметта из NextGIS OSMInfo для пункта открытия карты OpenStreetMap."
+    },
+    "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "project_url": "https://commons.wikimedia.org/wiki/File:Openstreetmap_logo.svg"
+  },
+  {
+    "title": "Google Maps icon",
+    "description": {
+      "en": "Google icon for the Google Maps action. SVG by CMetalCore.",
+      "ru": "Значок Google для пункта открытия Google Карт. Автор SVG — CMetalCore."
+    },
+    "license_url": "https://commons.wikimedia.org/wiki/File:Google_Maps_icon_(2015-2020).svg#Licensing",
+    "project_url": "https://www.google.com/maps"
+  }
+]

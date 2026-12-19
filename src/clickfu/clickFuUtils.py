@@ -24,49 +24,42 @@
 #
 # ******************************************************************************
 
+from qgis.core import QgsCoordinateReferenceSystem, QgsCoordinateTransform
 from qgis.gui import QgsMapTool
 from qgis.PyQt.QtCore import QUrl
 from qgis.PyQt.QtGui import QDesktopServices
 from qgis.PyQt.QtWidgets import QAction
 
-from .compat import (
-    QgsCoordinateReferenceSystem,
-    QgsCoordinateTransform,
-    getProjectCRSProjString,
-)
-
 
 class cfAction(QAction):
-    def __init__(self, _name, iface):
-        QAction.__init__(self, self.name(), iface.mainWindow())
-        self.iface = iface
+    def __init__(self, iface):
+        super().__init__(self.name(), iface.mainWindow())
         self.canvas = iface.mapCanvas()
+        self.tool = cfTool(self.canvas, self.createURL)
+        self.tool.setParent(self)
         self.setWhatsThis(self.desc())
         self.setToolTip(self.desc())
         self.triggered.connect(self.doit)
 
     def doit(self):
-        self.tool = cfTool(self.iface, self.createURL)
         self.canvas.setMapTool(self.tool)
 
 
 class cfTool(QgsMapTool):
-    def __init__(self, iface, urlCreator):
-        QgsMapTool.__init__(self, iface.mapCanvas())
-        self.iface = iface
-        self.canvas = iface.mapCanvas()
+    def __init__(self, canvas, urlCreator):
+        super().__init__(canvas)
+        self.canvas = canvas
         self.urlCreator = urlCreator
 
     def canvasReleaseEvent(self, e):
-        point = self.canvas.getCoordinateTransform().toMapCoordinates(
-            e.pos().x(), e.pos().y()
+        settings = self.canvas.mapSettings()
+        transform = QgsCoordinateTransform(
+            settings.destinationCrs(),
+            QgsCoordinateReferenceSystem.fromEpsgId(4326),
+            settings.transformContext(),
         )
-        pt85 = pointToWGS84(point)
-        url = self.urlCreator(pt85.y(), pt85.x())
-        # print "event pos: ",e.pos().x(),",",e.pos().y()
-        # print "point pos: ",point.x(),point.y()
-        # print "point w84: ",pt85.x(),pt85.y()
-
+        point = transform.transform(e.originalMapPoint())
+        url = self.urlCreator(point.y(), point.x())
         QDesktopServices.openUrl(QUrl(url))
 
 
@@ -90,17 +83,3 @@ def convertDMS(dms, hemis):
     m = int(ms)
     s = (ms - m) * 60.0
     return (d, m, s, hemi)
-
-
-def pointToWGS84(point):
-    projstring = getProjectCRSProjString()
-    if not projstring:
-        return point
-
-    t = QgsCoordinateReferenceSystem.fromEpsgId(4326)
-    f = QgsCoordinateReferenceSystem()
-    f.createFromProj(projstring)
-
-    transformer = QgsCoordinateTransform(f, t)
-    pt = transformer.transform(point)
-    return pt

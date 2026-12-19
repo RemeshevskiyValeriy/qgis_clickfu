@@ -1,13 +1,14 @@
 [general]
 name=Click-Fu
+icon=resources/icons/clickfu_logo.svg
+qgisMinimumVersion=3.32
+qgisMaximumVersion=4.99
 description=Send click coordinates to various geoservices
 description[ru]=Отправляйте координаты кликов в различные геосервисы
 about=Send click coordinates to various geoservices to open their maps in a browser at needed location. Developed by NextGIS. Any feedback is welcome at https://nextgis.com/contact
 about[ru]=Отправляйте координаты кликов различным геосервисам, чтобы открыть их карты в браузере в нужном месте. Разработано NextGIS. Любые отзывы приветствуются на https://nextgis.com/contact
 category=Vector
 version=0.8.0
-qgisMinimumVersion=3.22
-qgisMaximumVersion=3.99
 
 author=NextGIS
 authorName=NextGIS
@@ -15,11 +16,13 @@ email=info@nextgis.com
 
 tags=click
 
-homepage=https://nextgis.com
+homepage=https://github.com/nextgis/qgis_clickfu
 tracker=https://github.com/nextgis/qgis_clickfu/issues
 repository=https://github.com/nextgis/qgis_clickfu
-video=https://youtu.be/H_mDkoCsQ-Y
-video[ru]=https://youtu.be/CAa0QHQPS_4
+user_guide=https://docs.nextgis.com/docs_ngqgis/source/clickfu.html
+user_guide[ru]=https://docs.nextgis.ru/docs_ngqgis/source/clickfu.html
+video=https://www.youtube.com/watch?v=H_mDkoCsQ-Y
+video[ru]=https://www.youtube.com/watch?v=CAa0QHQPS_4
 
 experimental=False
 deprecated=False

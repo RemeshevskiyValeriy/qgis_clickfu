@@ -24,106 +24,114 @@
 #
 # ******************************************************************************
 
-import os
-from os import path
+from pathlib import Path
 
 from qgis.core import QgsApplication
-from qgis.PyQt.QtCore import QCoreApplication, QTranslator
-from qgis.PyQt.QtWidgets import QAction, QApplication, QMenu
+from qgis.PyQt.QtCore import QCoreApplication, QLocale, QTranslator
+from qgis.PyQt.QtGui import QIcon
+from qgis.PyQt.QtWidgets import QAction
 
-from .about_dialog import AboutDialog
-from .flickrMap import flickrPics
-from .geoHack import geoHack
+from clickfu.about_dialog import AboutDialog
+from clickfu.flickrMap import flickrPics
+from clickfu.geoHack import geoHack
+from clickfu.googlemaps import googleMap
+from clickfu.osm import osmEditMap, osmEditMapJOSM, osmViewMap
+from clickfu.rosreestr import Rosreestr
 
-# import resources
-from .googlemaps import googleMap
-
-# from geonames import gnExtended
-from .osm import osmEditMap, osmEditMapJOSM, osmViewMap
-from .rosreestr import Rosreestr
+MENU_NAME = "Click-fu"
+RESOURCES_DIR = Path(__file__).parent / "resources"
+ICONS_DIR = RESOURCES_DIR / "icons"
 
 
 class MainPlugin:
     def __init__(self, iface):
-        # Save a reference to the QGIS iface
         self.iface = iface
-        self.plugin_dir = path.dirname(__file__)
+        self._web_actions = []
+        self._help_action = None
         self._translator = None
-        self.__init_translator()
 
     def initGui(self):
-        # Create menu
-        self.menu = QMenu("Click-fu")
+        if self._web_actions:
+            return
 
-        self.googleMaps = googleMap(self.iface)
-        # self.gnExtended = gnExtended(self.iface)
-        self.osmViewMap = osmViewMap(self.iface)
-        self.osmEditMap = osmEditMap(self.iface)
-        self.osmEditMapJOSM = osmEditMapJOSM(self.iface)
-        self.flickr = flickrPics(self.iface)
-        self.geoHack = geoHack(self.iface)
-        self.Rosreestr = Rosreestr(self.iface)
-
-        # Create action
-        # self.about = QAction("About Click-fu",self.iface.mainWindow())
-        self.actionAbout = QAction(
-            QApplication.translate("Click-Fu", "About"),
-            self.iface.mainWindow(),
+        self._install_translator()
+        parent = self.iface.mainWindow()
+        plugin_icon = QIcon(str(ICONS_DIR / "clickfu_logo.svg"))
+        separator = QAction(parent)
+        separator.setSeparator(True)
+        about_action = QAction(
+            QgsApplication.getThemeIcon("mActionPropertiesWidget.svg"),
+            QCoreApplication.translate("Click-Fu", "About"),
+            parent,
         )
-        self.actionAbout.triggered.connect(self.about)
+        about_action.setIconVisibleInMenu(True)
+        about_action.triggered.connect(self.about)
+        google_maps_action = googleMap(self.iface)
+        google_maps_action.setIcon(QIcon(str(ICONS_DIR / "google_maps.svg")))
+        google_maps_action.setIconVisibleInMenu(True)
+        osm_view_action = osmViewMap(self.iface)
+        osm_view_action.setIcon(QIcon(str(ICONS_DIR / "osm_logo.svg")))
+        osm_view_action.setIconVisibleInMenu(True)
+        self._web_actions = [
+            google_maps_action,
+            osm_view_action,
+            osmEditMap(self.iface),
+            osmEditMapJOSM(self.iface),
+            flickrPics(self.iface),
+            geoHack(self.iface),
+            Rosreestr(self.iface),
+            separator,
+            about_action,
+        ]
+        for action in self._web_actions:
+            self.iface.addPluginToWebMenu(MENU_NAME, action)
 
-        self.menu.addActions(
-            [
-                self.googleMaps,
-                self.osmViewMap,
-                self.osmEditMap,
-                self.osmEditMapJOSM,
-                self.flickr,
-                self.geoHack,
-                self.Rosreestr,
-            ]
-        )
-        self.menu.addSeparator()
-        self.menu.addAction(self.actionAbout)
+        for menu_action in self.iface.webMenu().actions():
+            submenu = menu_action.menu()
+            if submenu is not None and about_action in submenu.actions():
+                submenu.setIcon(plugin_icon)
+                menu_action.setIconVisibleInMenu(True)
+                break
 
-        _temp_act = QAction("temp", self.iface.mainWindow())
-        self.iface.addPluginToWebMenu("_tmp", _temp_act)
-        self.iface.webMenu().addMenu(self.menu)
-        self.iface.removePluginWebMenu("_tmp", _temp_act)
-
-        self.iface.webMenu().addMenu(self.menu)
-
-        self.__show_help_action = QAction(
-            "Click-Fu",
-        )
-        self.__show_help_action.triggered.connect(self.about)
-        plugin_help_menu = self.iface.pluginHelpMenu()
-        assert plugin_help_menu is not None
-        plugin_help_menu.addAction(self.__show_help_action)
+        self._help_action = QAction(plugin_icon, "Click-Fu", parent)
+        self._help_action.setIconVisibleInMenu(True)
+        self._help_action.triggered.connect(self.about)
+        self.iface.pluginHelpMenu().addAction(self._help_action)
 
     def about(self):
-        dialog = AboutDialog(os.path.basename(self.plugin_dir))
+        dialog = AboutDialog(
+            __package__,
+            self.iface.mainWindow(),
+            components_path=RESOURCES_DIR / "components.json",
+        )
         dialog.exec()
+        dialog.deleteLater()
 
     def unload(self):
-        # remove menu
-        self.menu.deleteLater()
+        tool = self.iface.mapCanvas().mapTool()
+        if tool is not None and tool.parent() in self._web_actions:
+            self.iface.actionPan().trigger()
 
-        # clean vars
-        self.menu = None
+        for action in self._web_actions:
+            self.iface.removePluginWebMenu(MENU_NAME, action)
+            action.deleteLater()
+        self._web_actions.clear()
 
-    def __init_translator(self):
-        # initialize locale
-        locale = QgsApplication.instance().locale()
+        if self._help_action is not None:
+            self.iface.pluginHelpMenu().removeAction(self._help_action)
+            self._help_action.deleteLater()
+            self._help_action = None
 
-        def add_translator(locale_path):
-            if not path.exists(locale_path):
-                return
-            translator = QTranslator()
-            translator.load(locale_path)
-            QCoreApplication.installTranslator(translator)
-            self._translator = translator  # Should be kept in memory
+        if self._translator is not None:
+            QCoreApplication.removeTranslator(self._translator)
+            self._translator = None
 
-        add_translator(
-            path.join(self.plugin_dir, "i18n", f"clickfu_{locale}.qm")
-        )
+    def _install_translator(self):
+        translator = QTranslator()
+        if translator.load(
+            QLocale(QgsApplication.locale()),
+            "clickfu",
+            "_",
+            str(Path(__file__).parent / "i18n"),
+        ) and QCoreApplication.installTranslator(translator):
+            self._translator = translator

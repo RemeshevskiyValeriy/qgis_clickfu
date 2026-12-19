@@ -1,10 +1,7 @@
-from .clickFuUtils import cfAction
+from clickfu.clickFuUtils import cfAction
 
 
 class osmViewMap(cfAction):
-    def __init__(self, iface):
-        cfAction.__init__(self, self.name(), iface)
-
     def name(self):
         return "View OSM map"
 
@@ -17,9 +14,6 @@ class osmViewMap(cfAction):
 
 
 class osmEditMap(cfAction):
-    def __init__(self, iface):
-        cfAction.__init__(self, self.name(), iface)
-
     def name(self):
         return "Edit OSM with iD"
 
@@ -34,9 +28,6 @@ class osmEditMap(cfAction):
 
 
 class osmEditMapJOSM(cfAction):
-    def __init__(self, iface):
-        cfAction.__init__(self, self.name(), iface)
-
     def name(self):
         return "Edit OSM with JOSM"
 

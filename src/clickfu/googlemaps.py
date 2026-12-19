@@ -1,10 +1,7 @@
-from .clickFuUtils import cfAction
+from clickfu.clickFuUtils import cfAction
 
 
 class googleMap(cfAction):
-    def __init__(self, iface):
-        cfAction.__init__(self, self.name(), iface)
-
     def name(self):
         return "Google Maps"
 
